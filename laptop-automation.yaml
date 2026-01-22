@@ -1,0 +1,56 @@
+---
+- name: Laptop Automation Play
+  hosts: all              
+  become: true
+  tasks: 
+  - name: upgrade all packages
+    yum:
+      name: '*'
+      state: latest
+  - name: install base-packages
+    yum:
+      name:
+        - git
+        - vim
+        - firefox 
+      state: latest
+      update_cache: true
+
+  - name: install zsh
+    ansible.builtin.package:
+      name: zsh
+      state: present
+      update_cache: true 
+    become: true
+
+  - name: set user shell to zsh 
+    ansible.builtin.user: 
+      name: "{{user}}"
+      shell: /bin/zsh
+    become: true 
+  
+  - name: download oh my zsh 
+    ansible.builtin.get_url:
+      url: https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh
+      dest: "/home/{{user}}/install.sh"
+      mode: '0755'
+    
+  - name: install ohmyzsh 
+    ansible.builtin.shell: 
+      cmd: "/home/{{user}}/install.sh --unattended"
+    ignore_errors: true 
+  
+  - name: install microsoft keys 
+    ansible.builtin.shell: |
+      sudo rpm --import https://packages.microsoft.com/keys/microsoft.asc &&
+      echo -e "[code]\nname=Visual Studio Code\nbaseurl=https://packages.microsoft.com/yumrepos/vscode\nenabled=1\nautorefresh=1\ntype=rpm-md\ngpgcheck=1\ngpgkey=https://packages.microsoft.com/keys/microsoft.asc" | sudo tee /etc/yum.repos.d/vscode.repo > /dev/null
+
+  - name: Install VS Code
+    become: true
+    dnf:
+      name: code
+      state: latest
+      update_cache: yes
+
+- ansible.builtin.import_playbook: administrative-tasks.yaml
+  

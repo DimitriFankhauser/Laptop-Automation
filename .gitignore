@@ -1,4 +1,8 @@
 *.pem
 *.sh
 **.terraform/*
-terraform*
+.terraform*
+# my ssh keys
+old_laptop*
+terraform.*
+true_inventory.yaml

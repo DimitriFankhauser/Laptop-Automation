@@ -2,6 +2,16 @@
 - name: Laptop Automation Play
   hosts: all              
   become: true
+  roles:
+    - role: Comcast.sdkman
+      sdkman_user: "{{user}}"
+      sdkman_group: "{{user}}"
+      sdkman_auto_answer: true
+      sdkman_update: true
+      sdkman_install_packages:
+        - { candidate: java, version: 21.0.9-tem }
+      sdkman_defaults:
+        java: 21.0.9-tem
   tasks: 
   - name: upgrade all packages
     yum:
@@ -12,34 +22,33 @@
       name:
         - git
         - vim
-        - firefox 
+        - firefox
+        - zsh  
       state: latest
       update_cache: true
 
-  - name: install zsh
-    ansible.builtin.package:
-      name: zsh
-      state: present
-      update_cache: true 
-    become: true
-
-  - name: set user shell to zsh 
-    ansible.builtin.user: 
-      name: "{{user}}"
+  - name: Ensure default shell is zsh"
+    ansible.builtin.user:
+      name: "{{ ansible_user }}"
       shell: /bin/zsh
     become: true 
-  
-  - name: download oh my zsh 
-    ansible.builtin.get_url:
-      url: https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh
-      dest: "/home/{{user}}/install.sh"
-      mode: '0755'
-    
-  - name: install ohmyzsh 
-    ansible.builtin.shell: 
-      cmd: "/home/{{user}}/install.sh --unattended"
-    ignore_errors: true 
-  
+
+  - name: Check if Oh My Zsh is installed
+    ansible.builtin.stat:
+      path: "~{{ ansible_user_id }}/.oh-my-zsh"
+    register: oh_my_zsh_stat
+
+  - name: Install Oh My Zsh (Unattended)
+    ansible.builtin.shell:
+      cmd: curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh | sh -s -- --unattended
+      creates: "~{{ ansible_user_id }}/.oh-my-zsh"
+
+  - name: Ensure .zshrc is initialized
+    ansible.builtin.copy:
+      src: "~{{ ansible_user_id }}/.oh-my-zsh/templates/zshrc.zsh-template"
+      dest: "~{{ ansible_user_id }}/.zshrc"
+      remote_src: yes
+      force: no
   - name: install microsoft keys 
     ansible.builtin.shell: |
       sudo rpm --import https://packages.microsoft.com/keys/microsoft.asc &&
@@ -53,4 +62,3 @@
       update_cache: yes
 
 - ansible.builtin.import_playbook: administrative-tasks.yaml
-  
